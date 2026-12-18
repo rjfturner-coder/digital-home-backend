@@ -14,9 +14,7 @@
 
 /** payload.kind of the agent proposals, with the badge the dashboard shows. */
 export const AGENT_PROPOSAL_KINDS = {
-  pipeline_move: "Deal move",
   article_topic: "Article",
-  social_draft: "Social post",
 } as const;
 
 export type AgentProposalKind = keyof typeof AGENT_PROPOSAL_KINDS;

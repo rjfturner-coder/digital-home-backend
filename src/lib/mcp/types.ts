@@ -4,7 +4,7 @@
  */
 
 import type { Scope } from "../api/agent-key-scopes.ts";
-import type { AdminClient } from "../crm/types.ts";
+import type { AdminClient } from "../supabase/admin-client.ts";
 import type { JsonSchema } from "./validate.ts";
 
 /**
@@ -65,7 +65,7 @@ export interface McpToolContext {
   actor: string;
   /** Runs one of the Operator's read executors (src/lib/agent/tools.ts). */
   operator: (
-    name: "get_lead" | "list_pipeline" | "get_content_calendar",
+    name: "get_content_calendar",
     input: Record<string, unknown>,
   ) => Promise<McpToolOutcome>;
   /** GETs one of this app's routes in-process, as a signed master request. */

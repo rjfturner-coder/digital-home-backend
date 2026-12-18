@@ -1,5 +1,7 @@
 # Digital Home Backend
 
+> **Client Sites build.** This fork is stripped down from Luke Brave's [Digital Home Backend](https://github.com/lukesbrave/digital-home-backend) (v3.0.2, MIT) for small client websites. The CRM, Money, Social and Bookings modules and the built-in Anthropic/OpenAI article and image generation are removed; AI comes from the site owner's own Claude through the MCP endpoint (`/api/mcp`). The database schema and every migration are unchanged. All credit for the original work goes to Luke Brave.
+
 The operating system behind a Digital Home — an open-source backend that manages content, leads, email, analytics, and AI agents. A single, owned, agent-native system — no platform lock-in, no monthly SaaS fees for features you could own.
 
 This is the **Backend** (the operating system). Behind every [Digital Home Frontend](https://github.com/lukesbrave/digital-home-frontend) (the public-facing website), this Backend handles everything that happens behind the scenes. Both share the same Supabase database.

@@ -7,15 +7,8 @@ import { MCP_TOOL_SPECS } from "./catalog.ts";
 const EXPECTED = [
   "home.info",
   "home.guide",
-  "leads.search",
-  "leads.get",
-  "leads.timeline",
-  "leads.add_note",
-  "pipeline.list",
-  "pipeline.move",
   "calendar.list",
   "article.propose",
-  "social.propose",
   "brand.playbook.get",
   "approvals.list",
   "approvals.mine",
@@ -33,7 +26,7 @@ test("no tool is outward: sending, publishing, spending and deleting are proposa
     (t) => t.name,
   );
   assert.deepEqual(outward, []);
-  for (const name of ["pipeline.move", "article.propose", "social.propose"]) {
+  for (const name of ["article.propose"]) {
     assert.equal(
       MCP_TOOL_SPECS.find((t) => t.name === name)!.approval,
       "proposes",
@@ -59,10 +52,7 @@ test("every tool's scopes come from the key vocabulary, and proposals are never 
   }
   const scopes = (name: string) =>
     MCP_TOOL_SPECS.find((t) => t.name === name)!.scopes;
-  assert.deepEqual(scopes("pipeline.move"), [
-    "approvals:propose",
-    "leads:read",
-  ]);
+  assert.deepEqual(scopes("article.propose"), ["content:write"]);
   // Open to any key: the Home's self-description and the caller's own proposals.
   assert.deepEqual(
     MCP_TOOL_SPECS.filter((t) => t.scopes.length === 0).map((t) => t.name),

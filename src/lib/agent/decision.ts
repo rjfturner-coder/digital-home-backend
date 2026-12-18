@@ -1,4 +1,4 @@
-import type { AdminClient } from "../crm/types.ts";
+import type { AdminClient } from "../supabase/admin-client.ts";
 import type { Tables, Json } from "../../types/database.ts";
 import type { HomeEventActor } from "../events/shape.ts";
 export type AgentAction = Tables<"agent_actions">;

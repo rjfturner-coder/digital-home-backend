@@ -10,13 +10,10 @@
 
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { socialPublishingEnabled, socialUnavailable } from './lib/social/feature';
 
 export async function middleware(request: NextRequest) {
   // Allow login page and static assets
   const { pathname } = request.nextUrl;
-  const unavailable = socialUnavailable(pathname, socialPublishingEnabled(process.env.SOCIAL_PUBLISHING_ENABLED));
-  if (unavailable) return unavailable;
   if (pathname === '/login' || pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.startsWith('/api')) {
     return NextResponse.next();
   }
@@ -50,12 +47,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // The 'social' role (social media manager) lives inside /social only.
-  // The /api boundary is enforced separately in lib/api/auth.ts — non-social
-  // API routes reject social-role sessions by default.
+  // The 'social' role (social media manager) only had the Social studio,
+  // which this build does not include, so such accounts get no dashboard.
+  // lib/api/auth.ts still rejects social-role sessions on the API.
   const role = (user.app_metadata as { role?: string } | null)?.role;
-  if (role === 'social' && pathname !== '/social' && !pathname.startsWith('/social/')) {
-    return NextResponse.redirect(new URL('/social', request.url));
+  if (role === 'social') {
+    return new NextResponse('This account has no access to this dashboard', { status: 403 });
   }
 
   return response;

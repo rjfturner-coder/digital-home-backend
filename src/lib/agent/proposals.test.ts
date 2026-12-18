@@ -1,52 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AdminClient } from "../crm/types.ts";
+import type { AdminClient } from "../supabase/admin-client.ts";
 import { FakeSupabase } from "../testing/fake-supabase.ts";
 import { Marked } from "marked";
 import { isDecisionAction } from "./decision-kinds.ts";
 import { renderSafeMarkdown } from "./safe-markdown.ts";
-import {
-  executeAgentProposal,
-  proposeArticle,
-  proposePipelineMove,
-  proposeSocialDraft,
-  type ProposalExecDeps,
-} from "./proposals.ts";
-
-const LEAD = "11111111-1111-4111-8111-111111111111";
-const DEAL = "22222222-2222-4222-8222-222222222222";
-const STAGE_A = "33333333-3333-4333-8333-333333333331";
-const STAGE_B = "33333333-3333-4333-8333-333333333332";
-const PIPE = "44444444-4444-4444-8444-444444444444";
+import { executeAgentProposal, proposeArticle } from "./proposals.ts";
 
 function home() {
   const fake = new FakeSupabase(
     {
-      leads: [
-        {
-          id: LEAD,
-          email: "ana@example.com",
-          first_name: "Ana",
-          last_name: null,
-        },
-      ],
-      opportunities: [
-        {
-          id: DEAL,
-          name: "Ana: coaching",
-          lead_id: LEAD,
-          stage_id: STAGE_A,
-          pipeline_id: PIPE,
-          status: "open",
-        },
-      ],
-      pipeline_stages: [
-        { id: STAGE_A, name: "Discovery", pipeline_id: PIPE, position: 1 },
-        { id: STAGE_B, name: "Proposal", pipeline_id: PIPE, position: 2 },
-      ],
       agent_actions: [],
       content_calendar: [],
-      social_posts: [],
     },
     {
       defaults: { agent_actions: { status: "proposed" } },
@@ -56,171 +21,7 @@ function home() {
   return { fake, db: fake as unknown as AdminClient };
 }
 
-function recordingDeps() {
-  const log: { activities: unknown[]; triggers: unknown[]; drafts: unknown[] } =
-    { activities: [], triggers: [], drafts: [] };
-  const deps: ProposalExecDeps = {
-    logActivity: async (_supabase, input) => {
-      log.activities.push(input);
-    },
-    fireTrigger: async (_supabase, event) => {
-      log.triggers.push(event);
-      return [];
-    },
-    createSocialDraft: async (input) => {
-      log.drafts.push(input);
-      return { data: { post_id: "post-1", post_type: "video" } };
-    },
-  };
-  return { deps, log };
-}
-
 const SIMON = { agent: "simon", runId: "run-1" };
-
-test("filing a deal move queues a decision and touches nothing else", async () => {
-  const { fake, db } = home();
-  const filed = await proposePipelineMove(
-    db,
-    {
-      email: "ana@example.com",
-      stage: "proposal",
-      reason: "She asked for pricing",
-    },
-    SIMON,
-  );
-  assert.equal(filed.status, "proposed");
-  assert.equal(filed.title, 'Move "Ana: coaching" to Proposal');
-
-  assert.deepEqual(
-    fake.writes().map((w) => `${w.op} ${w.table}`),
-    ["insert agent_actions"],
-  );
-  const row = fake.tables.agent_actions[0];
-  assert.equal(row.type, "other");
-  assert.equal(row.run_id, "run-1");
-  const payload = row.payload as Record<string, unknown>;
-  assert.equal(payload.kind, "pipeline_move");
-  assert.equal(payload.proposed_by, "simon");
-  assert.equal(payload.from_stage_id, STAGE_A);
-  assert.equal(payload.to_stage_id, STAGE_B);
-  assert.ok(
-    isDecisionAction({ type: "other", payload }),
-    "a deal move must render as Approve/Reject",
-  );
-  assert.equal(fake.tables.opportunities[0].stage_id, STAGE_A);
-});
-
-test("a second proposal for the same deal is refused while one waits", async () => {
-  const { fake, db } = home();
-  await proposePipelineMove(
-    db,
-    { opportunity_id: DEAL, stage: "Proposal" },
-    SIMON,
-  );
-  await assert.rejects(
-    proposePipelineMove(
-      db,
-      { opportunity_id: DEAL, close_as: "won" },
-      { agent: "bob", runId: null },
-    ),
-    /already waiting/,
-  );
-  assert.equal(fake.tables.agent_actions.length, 1);
-});
-
-test("filing refuses unknown stages, a move to the current stage, and stage plus close_as", async () => {
-  const { db } = home();
-  await assert.rejects(
-    proposePipelineMove(db, { opportunity_id: DEAL, stage: "Nope" }, SIMON),
-    /No stage named "Nope"/,
-  );
-  await assert.rejects(
-    proposePipelineMove(
-      db,
-      { opportunity_id: DEAL, stage: "Discovery" },
-      SIMON,
-    ),
-    /already in Discovery/,
-  );
-  await assert.rejects(
-    proposePipelineMove(
-      db,
-      { opportunity_id: DEAL, stage: "Proposal", close_as: "won" },
-      SIMON,
-    ),
-    /not both/,
-  );
-});
-
-test("approving a deal move moves it, as the proposing agent, and fires the stage trigger", async () => {
-  const { fake, db } = home();
-  await proposePipelineMove(
-    db,
-    { opportunity_id: DEAL, stage: "Proposal" },
-    SIMON,
-  );
-  const action = fake.tables.agent_actions[0] as {
-    id: string;
-    payload: unknown;
-  };
-  const { deps, log } = recordingDeps();
-
-  const result = await executeAgentProposal(db, action, deps);
-  assert.deepEqual(result, { opportunity_id: DEAL, stage: "Proposal" });
-  assert.equal(fake.tables.opportunities[0].stage_id, STAGE_B);
-  assert.equal((log.activities[0] as { actor: string }).actor, "agent:simon");
-  assert.equal((log.triggers[0] as { type: string }).type, "stage_changed");
-});
-
-test("approving a close as won closes the deal and logs the agent", async () => {
-  const { fake, db } = home();
-  await proposePipelineMove(
-    db,
-    { opportunity_id: DEAL, close_as: "won" },
-    SIMON,
-  );
-  const { deps, log } = recordingDeps();
-  const result = await executeAgentProposal(
-    db,
-    fake.tables.agent_actions[0] as { id: string; payload: unknown },
-    deps,
-  );
-  assert.deepEqual(result, { opportunity_id: DEAL, status: "won" });
-  assert.equal(fake.tables.opportunities[0].status, "won");
-  assert.equal((log.activities[0] as { actor: string }).actor, "agent:simon");
-  assert.equal(log.triggers.length, 0);
-});
-
-test("approval refuses a deal that moved or closed since it was proposed, and changes nothing", async () => {
-  const { fake, db } = home();
-  await proposePipelineMove(
-    db,
-    { opportunity_id: DEAL, close_as: "lost", lost_reason: "budget" },
-    SIMON,
-  );
-  const action = fake.tables.agent_actions[0] as {
-    id: string;
-    payload: unknown;
-  };
-  const { deps, log } = recordingDeps();
-
-  fake.tables.opportunities[0].stage_id = STAGE_B; // the owner moved it meanwhile
-  const writesBefore = fake.writes().length;
-  await assert.rejects(
-    executeAgentProposal(db, action, deps),
-    /moved after this was proposed/,
-  );
-  assert.equal(fake.writes().length, writesBefore);
-  assert.equal(fake.tables.opportunities[0].status, "open");
-
-  fake.tables.opportunities[0].stage_id = STAGE_A;
-  fake.tables.opportunities[0].status = "won";
-  await assert.rejects(
-    executeAgentProposal(db, action, deps),
-    /was closed as won/,
-  );
-  assert.equal(log.activities.length, 0);
-});
 
 test("an article proposal queues a decision; approval files it as approved", async () => {
   const { fake, db } = home();
@@ -247,7 +48,6 @@ test("an article proposal queues a decision; approval files it as approved", asy
   const result = await executeAgentProposal(
     db,
     fake.tables.agent_actions[0] as { id: string; payload: unknown },
-    recordingDeps().deps,
   );
   assert.equal((result as { status: string }).status, "approved");
   assert.equal(fake.tables.content_calendar[0].status, "approved");
@@ -286,41 +86,9 @@ test("approving an article whose keyword landed meanwhile is refused cleanly", a
     executeAgentProposal(
       db,
       fake.tables.agent_actions[0] as { id: string; payload: unknown },
-      recordingDeps().deps,
     ),
     /already on the calendar/,
   );
-});
-
-test("a social proposal queues a decision; approval saves a draft signed by the agent", async () => {
-  const { fake, db } = home();
-  fake.tables.social_posts.push({ id: "post-1", created_by: "agent:operator" });
-  await proposeSocialDraft(
-    db,
-    { caption: "Your home, your rules", platforms: ["instagram"] },
-    SIMON,
-  );
-  assert.equal(fake.tables.social_posts.length, 1, "no draft until approved");
-  await assert.rejects(
-    proposeSocialDraft(db, { caption: "Your home, your rules" }, SIMON),
-    /already waiting/,
-  );
-
-  const { deps, log } = recordingDeps();
-  await executeAgentProposal(
-    db,
-    fake.tables.agent_actions[0] as { id: string; payload: unknown },
-    deps,
-  );
-  assert.deepEqual(log.drafts, [
-    {
-      caption: "Your home, your rules",
-      title: undefined,
-      media_urls: undefined,
-      platforms: ["instagram"],
-    },
-  ]);
-  assert.equal(fake.tables.social_posts[0].created_by, "agent:simon");
 });
 
 test("rows that are not agent proposals are left to the caller", async () => {
@@ -329,7 +97,6 @@ test("rows that are not agent proposals are left to the caller", async () => {
     await executeAgentProposal(
       db,
       { id: "x", payload: { alert_kind: "hot_lead" } },
-      recordingDeps().deps,
     ),
     null,
   );
@@ -344,7 +111,7 @@ test("isDecisionAction: executes-on-approve rows are decisions, notices are FYIs
     }),
     true,
   );
-  for (const kind of ["pipeline_move", "article_topic", "social_draft"]) {
+  for (const kind of ["article_topic"]) {
     assert.equal(
       isDecisionAction({ type: "other", payload: { kind } }),
       true,
@@ -379,11 +146,6 @@ function assertNoLiveMarkup(html: string, label: string) {
 test("agent text in proposal descriptions renders inert, through the safe renderer and even through plain marked", async () => {
   const { fake, db } = home();
   const plain = new Marked({ gfm: true, breaks: true });
-  await proposeSocialDraft(
-    db,
-    { caption: HOSTILE, title: HOSTILE, reason: HOSTILE },
-    SIMON,
-  );
   await proposeArticle(
     db,
     {
@@ -395,18 +157,7 @@ test("agent text in proposal descriptions renders inert, through the safe render
     },
     SIMON,
   );
-  await proposePipelineMove(
-    db,
-    {
-      opportunity_id: DEAL,
-      close_as: "lost",
-      lost_reason: HOSTILE,
-      reason: HOSTILE,
-    },
-    SIMON,
-  );
-
-  assert.equal(fake.tables.agent_actions.length, 3);
+  assert.equal(fake.tables.agent_actions.length, 1);
   for (const row of fake.tables.agent_actions) {
     const description = (row.payload as { description: string }).description;
     assertNoLiveMarkup(renderSafeMarkdown(description), `safe ${row.title}`);
@@ -460,7 +211,7 @@ test("the article duplicate check ignores case, at filing and at approval", asyn
     target_keyword: "100% OWNED",
   });
   await assert.rejects(
-    executeAgentProposal(db, filed, recordingDeps().deps),
+    executeAgentProposal(db, filed),
     /already on the calendar: Raced in/,
   );
 });

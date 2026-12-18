@@ -53,11 +53,6 @@ test('wrong legacy signatures are rejected and owner login is unchanged',async()
  const result=await f.auth(new Request('https://test.invalid/api/home'));
  assert.equal(result.authenticated,true);if(result.authenticated)assert.equal(result.mode,'session');
 });
-test('checkout-only key cannot read orders, mint keys, send invoices or use invented routes',()=>{
- assert.equal(scopedRouteAllowed('POST','/api/crm/checkout',['money:checkout']),true);
- for(const [method,path] of [['GET','/api/crm/orders'],['POST','/api/settings/agent-keys'],['POST','/api/crm/invoices'],['POST','/api/crm/checkout/anything']])assert.equal(scopedRouteAllowed(method,path,['money:checkout']),false);
-});
-
 test('owner approval connection permits signed master/admin and refuses ordinary employee keys',async()=>{
  const f=fixture({}, ['approvals:propose','leads:read']);
  for(const path of ['/api/agent/actions','/api/agent/actions/11111111-1111-4111-8111-111111111111']){

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FakeSupabase } from "../testing/fake-supabase.ts";
-import type { AdminClient } from "../crm/types.ts";
+import type { AdminClient } from "../supabase/admin-client.ts";
 import { decideAction } from "./decision.ts";
 const actor = { actor_type: "human" as const, actor: "owner" };
 function fixture() {
