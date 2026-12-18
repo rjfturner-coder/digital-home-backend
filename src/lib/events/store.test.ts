@@ -301,9 +301,3 @@ test("PATCH /api/articles/[slug] records article.published only on the transitio
   assert.match(route, /\.from\("content_objects"\)\.select\("status"\)\.eq\("slug", slug\)/);
   assert.match(route, /if \(contentFields\.status === "published" && before\?\.status !== "published"\) await recordHomeEvent\(/);
 });
-
-test("DELETE /api/crm/leads/[id] reports the scrub as a boolean, never the database error", () => {
-  const route = source("src/app/api/crm/leads/[id]/route.ts");
-  assert.match(route, /home_events_scrubbed: scrub\.ok \}/);
-  assert.ok(!/scrub\.error/.test(route), "the raw error stays server-side");
-});

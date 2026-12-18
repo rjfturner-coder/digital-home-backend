@@ -122,10 +122,10 @@ test("GET describes the door without auth; an SSE GET is 405", async () => {
   assert.equal(body.name, "digital-home");
   assert.equal(body.tools.length, MCP_TOOL_SPECS.length);
   assert.deepEqual(
-    body.tools.find((t) => t.name === "pipeline.move"),
+    body.tools.find((t) => t.name === "article.propose"),
     {
-      name: "pipeline.move",
-      scopes: ["approvals:propose", "leads:read"],
+      name: "article.propose",
+      scopes: ["content:write"],
       approval: "proposes",
     },
   );

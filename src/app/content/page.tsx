@@ -73,7 +73,7 @@ const PRIORITY_DOTS: Record<string, string> = {
 // Valid drag-and-drop transitions
 const VALID_MOVES: Record<string, string[]> = {
   planned: ['approved', 'archived'],
-  approved: ['planned', 'writing', 'archived'],
+  approved: ['planned', 'archived'],
   writing: [],  // Only the agent moves things out of writing
   draft: ['published', 'archived'],
   published: ['draft', 'archived'],
@@ -270,7 +270,8 @@ function BoardView({ digitalHomeUrl }: { digitalHomeUrl: string }) {
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState<string | null>(null);
-  const [writing, setWriting] = useState<string | null>(null);
+  // Articles are written by the owner's own Claude over MCP, not from this board.
+  const writing: string | null = null;
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overColumn, setOverColumn] = useState<string | null>(null);
   const sensors = useSensors(
@@ -344,48 +345,8 @@ function BoardView({ digitalHomeUrl }: { digitalHomeUrl: string }) {
     } finally { setPublishing(null); }
   };
 
-  const resetStuck = async (id?: string) => {
-    try {
-      await fetch('/api/reset-writing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(id ? { calendar_entry_id: id } : {}),
-      });
-      fetchEntries();
-    } catch {
-      // Silent fail — fetchEntries will still refresh
-      fetchEntries();
-    }
-  };
-
-  const writeNow = async (id: string) => {
-    setWriting(id);
-    // Optimistic: move to writing immediately
-    setEntries((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, status: 'writing' as const } : e))
-    );
-    try {
-      const res = await fetch('/api/write-now', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ calendar_entry_id: id }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data.error || 'Write failed');
-        fetchEntries(); // Revert on failure
-        setWriting(null);
-        return;
-      }
-      fetchEntries(); // Silent refresh to pick up the new article
-    } catch (err) {
-      alert('Write failed — check console for details');
-      console.error(err);
-      fetchEntries(); // Revert
-    } finally { setWriting(null); }
-  };
+  // A card left in Writing can be sent back to Approved.
+  const resetStuck = (id: string) => updateStatus(id, 'approved');
 
   // ─── Drag handlers ───
   const activeEntry = entries.find((e) => e.id === activeId);
@@ -414,10 +375,7 @@ function BoardView({ digitalHomeUrl }: { digitalHomeUrl: string }) {
     if (!allowed.includes(targetStatus)) return;
 
     // Handle special transitions
-    if (targetStatus === 'writing') {
-      // Dragging to Writing triggers AI write
-      writeNow(entry.id);
-    } else if (targetStatus === 'published' && entry.status === 'draft') {
+    if (targetStatus === 'published' && entry.status === 'draft') {
       publishEntry(entry.id);
     } else {
       updateStatus(entry.id, targetStatus as CalendarEntry['status']);
@@ -480,7 +438,6 @@ function BoardView({ digitalHomeUrl }: { digitalHomeUrl: string }) {
                   writing={writing}
                   publishing={publishing}
                   onApprove={() => updateStatus(entry.id, 'approved')}
-                  onWriteNow={() => writeNow(entry.id)}
                   onPublish={() => publishEntry(entry.id)}
                   onReset={() => resetStuck(entry.id)}
                   digitalHomeUrl={digitalHomeUrl}
@@ -553,7 +510,6 @@ function DraggableCard({
   writing,
   publishing,
   onApprove,
-  onWriteNow,
   onPublish,
   onReset,
   digitalHomeUrl,
@@ -563,7 +519,6 @@ function DraggableCard({
   writing: string | null;
   publishing: string | null;
   onApprove: () => void;
-  onWriteNow: () => void;
   onPublish: () => void;
   onReset: () => void;
   digitalHomeUrl: string;
@@ -664,15 +619,6 @@ function DraggableCard({
               className="text-xs text-minimal-muted hover:text-white transition-colors"
             >
               Approve
-            </button>
-          )}
-          {entry.status === 'approved' && (
-            <button
-              onClick={(e) => { e.stopPropagation(); onWriteNow(); }}
-              disabled={!!writing}
-              className="text-xs text-white hover:text-green-400 transition-colors disabled:opacity-40"
-            >
-              Write Now
             </button>
           )}
           {entry.status === 'draft' && (

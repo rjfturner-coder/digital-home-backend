@@ -15,69 +15,6 @@ const NAV_ITEMS = [
     ),
   },
   {
-    href: '/social',
-    label: 'Social',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM164.44,121.34l-48-32A8,8,0,0,0,104,96v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,145.05V111l25.58,17Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm',
-    label: 'Command',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H24a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm/leads',
-    label: 'Leads',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8C55.71,192.47,78.63,176,128,176s72.29,16.47,89.07,44a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm/pipeline',
-    label: 'Pipeline',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H56V48h48ZM200,32H152a16,16,0,0,0-16,16V136a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,104H152V48h48Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm/money',
-    label: 'Money',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M216,72H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,64V192a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72Zm0,128H56a8,8,0,0,1-8-8V86.63A23.84,23.84,0,0,0,56,88H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,140Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm/analytics',
-    label: 'Analytics',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M230.6,49.53A15.81,15.81,0,0,0,216,40H40A16,16,0,0,0,28.19,66.76l.08.09L96,139.17V216a16,16,0,0,0,24.87,13.32l32-21.34A16,16,0,0,0,160,194.66V139.17l67.73-72.32.08-.09A15.8,15.8,0,0,0,230.6,49.53ZM144,132.84V194.66l-32,21.34V132.84L40,56H216Z" />
-      </svg>
-    ),
-  },
-  {
-    href: '/crm/workflows',
-    label: 'Email',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-        <path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z" />
-      </svg>
-    ),
-  },
-  {
     href: '/brand',
     label: 'Brand',
     icon: (
@@ -87,7 +24,7 @@ const NAV_ITEMS = [
     ),
   },
   {
-    href: '/crm/settings',
+    href: '/settings/agents',
     label: 'Setup',
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
@@ -97,20 +34,8 @@ const NAV_ITEMS = [
   },
 ];
 
-// Command leads: the top-down room comes first, its working screens under it,
-// then the production surfaces. Setup stays last.
-const NAV_ORDER = [
-  '/crm',
-  '/crm/leads',
-  '/crm/pipeline',
-  '/crm/money',
-  '/crm/analytics',
-  '/crm/workflows',
-  '/content',
-  '/social',
-  '/brand',
-  '/crm/settings',
-];
+// Production surfaces first; Setup stays last.
+const NAV_ORDER = ['/content', '/brand', '/settings/agents'];
 const ORDERED_NAV = [
   ...NAV_ORDER.map((h) => NAV_ITEMS.find((i) => i.href === h)).filter(
     (i): i is (typeof NAV_ITEMS)[number] => !!i
@@ -159,7 +84,6 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
 export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const [role, setRole] = useState<'admin' | 'social'>('admin');
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 639px)');
@@ -172,17 +96,6 @@ export function Sidebar() {
     update();
     mobile.addEventListener('change', update);
     return () => mobile.removeEventListener('change', update);
-  }, []);
-
-  // Social-role users only get the Social section — middleware enforces it,
-  // this just keeps the nav honest.
-  useEffect(() => {
-    fetch('/api/settings/me')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.role === 'social') setRole('social');
-      })
-      .catch(() => {});
   }, []);
 
   const toggleCollapsed = () => {
@@ -227,11 +140,8 @@ export function Sidebar() {
 
       {/* Nav */}
       <nav className="flex flex-col gap-1 px-3 flex-1">
-        {(role === 'social' ? NAV_ITEMS.filter((i) => i.href === '/social') : ORDERED_NAV).map((item) => {
-          const isActive =
-            item.href === '/crm'
-              ? pathname === '/crm'
-              : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+        {ORDERED_NAV.map((item) => {
+          const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
 
           return (
             <Link

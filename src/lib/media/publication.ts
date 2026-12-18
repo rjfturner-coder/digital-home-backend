@@ -1,4 +1,4 @@
-import type { AdminClient } from "@/lib/crm/types";
+import type { AdminClient } from "@/lib/supabase/admin-client";
 import { MAX_IMAGE_BYTES, mediaBase, mediaBucket, mediaKeyValid } from "./public-media";
 import { mediaEnvironment } from "./runtime";
 

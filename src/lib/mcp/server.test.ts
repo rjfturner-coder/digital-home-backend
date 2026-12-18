@@ -20,7 +20,7 @@ type Ctx = { calls: string[] };
 const MASTER: McpCaller = { agent: "master", scopes: ["*"], kind: "env" };
 const READER: McpCaller = {
   agent: "reader",
-  scopes: ["leads:read"],
+  scopes: ["content:read"],
   kind: "minted",
 };
 
@@ -30,7 +30,7 @@ function catalogTools(): McpTool<Ctx>[] {
     ...spec,
     handler: async (args, ctx) => {
       ctx.calls.push(spec.name);
-      if (args.query === "boom")
+      if (args.notes === "boom")
         throw new Error("database exploded with key sk-secret-123456");
       return { data: { tool: spec.name, args }, summary: `ran ${spec.name}` };
     },
@@ -131,10 +131,10 @@ test("tools/list shows every tool to a * key, with scope and approval in _meta",
       .result as { tools: Record<string, unknown>[] }
   ).tools;
   assert.equal(tools.length, MCP_TOOL_SPECS.length);
-  const note = tools.find((t) => t.name === "leads.add_note")!;
+  const note = tools.find((t) => t.name === "article.propose")!;
   assert.deepEqual(note._meta, {
-    "digital-home/scopes": ["leads:write"],
-    "digital-home/approval": "none",
+    "digital-home/scopes": ["content:write"],
+    "digital-home/approval": "proposes",
   });
   assert.equal(
     (note.annotations as { readOnlyHint: boolean }).readOnlyHint,
@@ -158,15 +158,12 @@ test("tools/list is filtered to the caller's scopes", async () => {
     [
       "home.info",
       "home.guide",
-      "leads.search",
-      "leads.get",
-      "leads.timeline",
-      "pipeline.list",
+      "calendar.list",
       "approvals.mine",
     ],
   );
 
-  // Every scope a tool lists is required: approvals:propose alone does not reach pipeline.move.
+  // Every scope a tool lists is required: approvals:propose alone does not reach article.propose.
   const proposer = harness({
     agent: "bob",
     scopes: ["approvals:propose"],
@@ -199,19 +196,19 @@ test("tools/call runs the handler, returns JSON text and audits the call", async
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
-      params: { name: "leads.search", arguments: { query: "ana", limit: 5 } },
+      params: { name: "calendar.list", arguments: { status: "planned", limit: 5 } },
     }),
   );
   const { isError, data } = toolPayload(response);
   assert.equal(isError, false);
   assert.deepEqual(data, {
-    tool: "leads.search",
-    args: { query: "ana", limit: 5 },
+    tool: "calendar.list",
+    args: { status: "planned", limit: 5 },
   });
-  assert.deepEqual(ctx.calls, ["leads.search"]);
+  assert.deepEqual(ctx.calls, ["calendar.list"]);
   assert.equal(audited.length, 1);
   assert.equal(audited[0].ok, true);
-  assert.equal(audited[0].summary, "ran leads.search");
+  assert.equal(audited[0].summary, "ran calendar.list");
 });
 
 test("tools/call without arguments passes an empty object", async () => {
@@ -237,7 +234,10 @@ test("a handler that throws comes back as isError, redacted, and is audited as f
         jsonrpc: "2.0",
         id: 5,
         method: "tools/call",
-        params: { name: "leads.search", arguments: { query: "boom" } },
+        params: {
+          name: "article.propose",
+          arguments: { title: "Own it", target_keyword: "kw", notes: "boom" },
+        },
       }),
     ),
   );
@@ -256,14 +256,14 @@ test("a tool outside the key's scopes is refused as a tool error and never runs"
         id: 6,
         method: "tools/call",
         params: {
-          name: "leads.add_note",
-          arguments: { note: "hi", email: "a@b.co" },
+          name: "article.propose",
+          arguments: { title: "Own it", target_keyword: "kw" },
         },
       }),
     ),
   );
   assert.equal(isError, true);
-  assert.deepEqual(data.missing_scopes, ["leads:write"]);
+  assert.deepEqual(data.missing_scopes, ["content:write"]);
   assert.deepEqual(ctx.calls, []);
   assert.equal(audited.length, 0);
 });
@@ -282,37 +282,35 @@ test("arguments are validated against the tool's schema before the handler runs"
       ),
     );
 
-  const tooMany = await call("leads.search", {
+  const tooMany = await call("calendar.list", {
     limit: 500,
     status: "hot",
-    since_days: 1.5,
     color: "red",
   });
   assert.equal(tooMany.isError, true);
   assert.deepEqual(tooMany.data.problems.sort(), [
     "arguments.color: is not a known argument",
-    "arguments.limit: must be <= 100",
-    "arguments.since_days: expected integer, got number",
-    'arguments.status: must be one of "new", "engaged", "qualified", "converted", "lost"',
+    "arguments.limit: must be <= 50",
+    'arguments.status: must be one of "planned", "approved", "writing", "draft", "published", "archived"',
   ]);
 
-  const missing = await call("leads.add_note", { email: "a@b.co" });
-  assert.deepEqual(missing.data.problems, ["arguments.note: is required"]);
+  const missing = await call("article.propose", { title: "Own it" });
+  assert.deepEqual(missing.data.problems, [
+    "arguments.target_keyword: is required",
+  ]);
 
-  const wrongType = await call("leads.get", { email: 42 });
+  const wrongType = await call("brand.playbook.get", { slug: 42 });
   assert.deepEqual(wrongType.data.problems, [
-    "arguments.email: expected string, got integer",
+    "arguments.slug: expected string, got integer",
   ]);
 
-  const badItem = await call("social.propose", {
-    caption: "hi",
-    platforms: ["tiktok"],
+  const badItem = await call("article.propose", {
+    title: "Own it",
+    target_keyword: "kw",
+    priority: "urgent",
   });
   assert.equal(badItem.data.problems.length, 1);
-  assert.match(
-    badItem.data.problems[0],
-    /^arguments\.platforms\[0\]: must be one of/,
-  );
+  assert.match(badItem.data.problems[0], /^arguments\.priority: must be one of/);
 
   assert.deepEqual(ctx.calls, []);
 });
@@ -440,7 +438,7 @@ test("stripSecretFields drops credential-shaped secret fields at any depth and k
 test("inherited names cannot slip past additionalProperties: false", async () => {
   const { post } = harness();
   const body =
-    '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"leads.search","arguments":{"constructor":1,"toString":"x","__proto__":{"limit":1}}}}';
+    '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"calendar.list","arguments":{"constructor":1,"toString":"x","__proto__":{"limit":1}}}}';
   const { isError, data } = toolPayload(single(await post(body)));
   assert.equal(isError, true);
   assert.deepEqual(data.problems.sort(), [

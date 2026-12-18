@@ -10,13 +10,9 @@ import { brandHandlers } from "./brand.ts";
 import { MCP_TOOL_SPECS } from "./catalog.ts";
 import { contentHandlers } from "./content.ts";
 import { homeHandlers } from "./home.ts";
-import { leadHandlers } from "./leads.ts";
-import { pipelineHandlers } from "./pipeline.ts";
 
 const HANDLERS: McpHandlers = {
   ...homeHandlers,
-  ...leadHandlers,
-  ...pipelineHandlers,
   ...contentHandlers,
   ...brandHandlers,
   ...approvalHandlers,

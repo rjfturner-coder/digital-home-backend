@@ -10,7 +10,7 @@ import {
   signingSecretFor,
 } from "@/lib/api/signing";
 import { loadBrandPlaybooks } from "@/lib/brand/playbook-store";
-import type { AdminClient } from "@/lib/crm/types";
+import type { AdminClient } from "@/lib/supabase/admin-client";
 import type { Json } from "@/types/database";
 import type { McpCallRecord } from "./server";
 import type { McpCaller, McpToolContext } from "./types";

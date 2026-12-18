@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { api, PageHeader, PrimaryBtn, GhostBtn } from "@/components/crm/kit";
 import { SCOPES } from "@/lib/api/scope-vocabulary";
 type Key = {
@@ -63,7 +62,6 @@ export default function AgentSettings() {
   }
   return (
     <div className="p-6 w-full h-full overflow-y-auto max-w-4xl mx-auto space-y-6">
-      <Link href="/crm/settings">← Setup</Link>
       <PageHeader title="Agent access" />
       <p>
         Give each agent its own key and only the access it needs. Your existing
